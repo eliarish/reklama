@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Матрица рисков при работе с интернет-рекламой</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+        }
+        .question-container {
+            display: block;
+            margin-bottom: 20px;
+        }
+        .hidden {
+            display: none;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        select, input {
+            padding: 8px;
+            width: 100%;
+            margin: 8px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .risk-matrix {
+            margin-top: 30px;
+            border-collapse: collapse;
+            width: 100%;
+        }
+        .risk-matrix th, .risk-matrix td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        .risk-matrix th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .risk-matrix td {
+            height: 60px;
+            vertical-align: middle;
+        }
+        .risk-level {
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .additional-notes {
+            margin-top: 20px;
+            font-style: italic;
+            color: #666;
+        }
+        .restart-btn {
+            background-color: #2196F3;
+        }
+        .restart-btn:hover {
+            background-color: #0b7dda;
+        }
+        .risk-high {
+            background-color: #ff6666;
+        }
+        .risk-medium-high {
+            background-color: #ff9966;
+        }
+        .risk-medium {
+            background-color: #ffcc66;
+        }
+        .risk-low-medium {
+            background-color: #99cc66;
+        }
+        .risk-low {
+            background-color: #66cc66;
+        }
+        .highlight {
+            border: 3px solid #ff0000 !important;
+            box-shadow: 0 0 10px rgba(255,0,0,0.7);
+            position: relative;
+        }
+        .highlight::after {
+            content: "★";
+            color: red;
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 16px;
+        }
+        .probability-label, .severity-label {
+            display: block;
+            font-size: 0.9em;
+            margin-top: 3px;
+        }
+        .corner-cell {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="intro" class="question-container">
+            <h2>Матрица рисков при работе с интернет-рекламой</h2>
+            <p>Этот сервис поможет вам оценить уровень рисков и визуализировать их в матрице.</p>
+            <button id="start-btn">Начать оценку</button>
+        </div>
+
+        <div id="q1" class="question-container hidden">
+            <h3>Выберите риск, который вы хотите оценить:</h3>
+            <select id="risk-type">
+                <option value="">-- Выберите вариант --</option>
+                <option value="fine">Риск штрафов</option>
+                <option value="contract">Риск привлечения к договорной ответственности со стороны рекламной площадки или рекламораспространителя</option>
+                <option value="lawsuit">Риск судебного разбирательства с контрагентом или контролирующим органом</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-fine-type" class="question-container hidden">
+            <h3>Выберите риск штрафов, который вы хотите оценить:</h3>
+            <select id="fine-type">
+                <option value="">-- Выберите вариант --</option>
+                <option value="creative">Штраф за нарушение требований к содержанию или форме креатива</option>
+                <option value="medicine">Штраф за нарушение требований к рекламе лекарств, медизделий, медуслуг и БАД</option>
+                <option value="loans">Штраф за нарушение требований к рекламе кредитов и займов</option>
+                <option value="foreign">Штраф за размещение рекламы на ресурсе иноагента</option>
+                <option value="identifier">Штраф за размещение рекламы без идентификатора</option>
+                <option value="notification">Штраф за нарушение порядка и сроков уведомления о распространенной интернет-рекламе</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-target" class="question-container hidden">
+            <h3>Вас интересует оценка риска штрафов для компании или директора?</h3>
+            <select id="target">
+                <option value="">-- Выберите вариант --</option>
+                <option value="company">Для компании</option>
+                <option value="director">Для директора</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-fine-amount-company" class="question-container hidden">
+            <h3>Насколько существенен размер штрафа для вашей компании? За это нарушение он составляет <span id="fine-amount-text"></span> рублей.</h3>
+            <select id="fine-impact-company">
+                <option value="">-- Выберите вариант --</option>
+                <option value="1">Штраф может повлиять на работу служб, которые не имеют ключевого значения для деятельности компании</option>
+                <option value="2">Штраф может привести к краткосрочным потерям или негативно повлиять на работу отдельного подразделения компании</option>
+                <option value="3">Штраф может привести к финансовым потерям, которые затормозят работу всей организации</option>
+                <option value="4">Штраф может привести к долгосрочным финансовым потерям, репутационным издержкам и снижению результатов работы компании, но без прекращения деятельности</option>
+                <option value="5">Штраф может вызвать значительные финансовые потери, репутационные издержки и негативно повлиять на деятельность компании в долгосрочной перспективе вплоть до прекращения деятельности</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-fine-amount-director" class="question-container hidden">
+            <h3>Насколько существенен размер штрафа для директора? За это нарушение он составляет <span id="fine-amount-text-director"></span> рублей.</h3>
+            <select id="fine-impact-director">
+                <option value="">-- Выберите вариант --</option>
+                <option value="1">Штраф может повлиять на работу служб, которые не имеют ключевого значения для деятельности компании</option>
+                <option value="2">Штраф может привести к краткосрочным потерям или негативно повлиять на работу отдельного подразделения компании</option>
+                <option value="3">Штраф может привести к финансовым потерям, которые затормозят работу всей организации</option>
+                <option value="4">Штраф может привести к долгосрочным финансовым потерям, репутационным издержкам и снижению результатов работы компании, но без прекращения деятельности</option>
+                <option value="5">Штраф может вызвать значительные финансовые потери, репутационные издержки и негативно повлиять на деятельность компании в долгосрочной перспективе вплоть до прекращения деятельности</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-impact" class="question-container hidden">
+            <h3>Насколько существенен этот риск для вашей компании?</h3>
+            <select id="risk-impact">
+                <option value="">-- Выберите вариант --</option>
+                <option value="1">Риск может повлиять на работу служб, которые не имеют ключевого значения для деятельности компании</option>
+                <option value="2">Риск может привести к краткосрочным потерям или негативно повлиять на работу отдельного подразделения компании</option>
+                <option value="3">Риск может привести к финансовым потерям, которые затормозят работу всей организации</option>
+                <option value="4">Риск может привести к долгосрочным финансовым потерям, репутационным издержкам и снижению результатов работы компании, но без прекращения деятельности</option>
+                <option value="5">Риск может вызвать значительные финансовые потери, репутационные издержки и негативно повлиять на деятельность компании в долгосрочной перспективе вплоть до прекращения деятельности</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-frequency" class="question-container hidden">
+            <h3>Случалось ли такое событие в вашей компании ранее?</h3>
+            <select id="event-frequency">
+                <option value="">-- Выберите вариант --</option>
+                <option value="1">Событие ранее не происходило</option>
+                <option value="2">Событие происходило ранее, но не повторялось в течение 3-4 лет</option>
+                <option value="3">Событие может произойти раз в 1-2 года</option>
+                <option value="4">Событие может происходить 1 раз в 6 месяцев</option>
+                <option value="5">Событие может происходить 1 раз в месяц или чаще</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-regulators" class="question-container hidden">
+            <h3>Приведет ли реализация риска к повышенному вниманию регуляторов?</h3>
+            <select id="regulators-attention">
+                <option value="">-- Выберите вариант --</option>
+                <option value="yes">Да</option>
+                <option value="no">Нет</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-reputation" class="question-container hidden">
+            <h3>Повлияет ли реализация риска на имидж и деловую репутацию компании?</h3>
+            <select id="reputation-impact">
+                <option value="">-- Выберите вариант --</option>
+                <option value="yes">Да</option>
+                <option value="no">Нет</option>
+            </select>
+            <button class="next-btn">Далее</button>
+        </div>
+
+        <div id="q-strategy" class="question-container hidden">
+            <h3>Если риск реализуется, придется ли компании корректировать бизнес-стратегию?</h3>
+            <select id="strategy-change">
+                <option value="">-- Выберите вариант --</option>
+                <option value="yes">Да</option>
+                <option value="no">Нет</option>
+            </select>
+            <button id="calculate-btn">Рассчитать риск</button>
+        </div>
+
+        <div id="results" class="hidden">
+            <h2>Матрица оценки риска</h2>
+            
+            <table class="risk-matrix" id="risk-matrix">
+                <tr>
+                    <th class="corner-cell">Степень<br>Вероятность</th>
+                    <th>
+                        1<br>
+                        <span class="severity-label">Несущественная</span>
+                    </th>
+                    <th>
+                        2<br>
+                        <span class="severity-label">Незначительная</span>
+                    </th>
+                    <th>
+                        3<br>
+                        <span class="severity-label">Умеренная</span>
+                    </th>
+                    <th>
+                        4<br>
+                        <span class="severity-label">Серьезная</span>
+                    </th>
+                    <th>
+                        5<br>
+                        <span class="severity-label">Критическая</span>
+                    </th>
+                </tr>
+                <tr>
+                    <th>
+                        1<br>
+                        <span class="probability-label">Исключительно</span>
+                    </th>
+                    <td class="risk-low" data-prob="1" data-sev="1">1</td>
+                    <td class="risk-low" data-prob="1" data-sev="2">2</td>
+                    <td class="risk-low-medium" data-prob="1" data-sev="3">3</td>
+                    <td class="risk-low-medium" data-prob="1" data-sev="4">4</td>
+                    <td class="risk-medium" data-prob="1" data-sev="5">5</td>
+                </tr>
+                <tr>
+                    <th>
+                        2<br>
+                        <span class="probability-label">Редко</span>
+                    </th>
+                    <td class="risk-low" data-prob="2" data-sev="1">2</td>
+                    <td class="risk-low-medium" data-prob="2" data-sev="2">4</td>
+                    <td class="risk-medium" data-prob="2" data-sev="3">6</td>
+                    <td class="risk-medium-high" data-prob="2" data-sev="4">8</td>
+                    <td class="risk-high" data-prob="2" data-sev="5">10</td>
+                </tr>
+                <tr>
+                    <th>
+                        3<br>
+                        <span class="probability-label">Периодически</span>
+                    </th>
+                    <td class="risk-low-medium" data-prob="3" data-sev="1">3</td>
+                    <td class="risk-medium" data-prob="3" data-sev="2">6</td>
+                    <td class="risk-medium-high" data-prob="3" data-sev="3">9</td>
+                    <td class="risk-high" data-prob="3" data-sev="4">12</td>
+                    <td class="risk-high" data-prob="3" data-sev="5">15</td>
+                </tr>
+                <tr>
+                    <th>
+                        4<br>
+                        <span class="probability-label">Часто</span>
+                    </th>
+                    <td class="risk-low-medium" data-prob="4" data-sev="1">4</td>
+                    <td class="risk-medium-high" data-prob="4" data-sev="2">8</td>
+                    <td class="risk-high" data-prob="4" data-sev="3">12</td>
+                    <td class="risk-high" data-prob="4" data-sev="4">16</td>
+                    <td class="risk-high" data-prob="4" data-sev="5">20</td>
+                </tr>
+                <tr>
+                    <th>
+                        5<br>
+                        <span class="probability-label">Регулярно</span>
+                    </th>
+                    <td class="risk-medium" data-prob="5" data-sev="1">5</td>
+                    <td class="risk-high" data-prob="5" data-sev="2">10</td>
+                    <td class="risk-high" data-prob="5" data-sev="3">15</td>
+                    <td class="risk-high" data-prob="5" data-sev="4">20</td>
+                    <td class="risk-high" data-prob="5" data-sev="5">25</td>
+                </tr>
+            </table>
+            
+            <div class="risk-level" id="risk-level-description"></div>
+            
+            <table class="risk-matrix" style="margin-top: 20px;">
+                <tr>
+                    <th>Ваш риск</th>
+                    <th>Вероятность</th>
+                    <th>Степень риска</th>
+                    <th>Уровень риска</th>
+                </tr>
+                <tr>
+                    <td id="risk-name"></td>
+                    <td id="probability-text"></td>
+                    <td id="severity-text"></td>
+                    <td id="risk-level" style="font-weight: bold;"></td>
+                </tr>
+            </table>
+            
+            <div class="additional-notes" id="additional-notes"></div>
+            
+            <p>Результаты оценки риска носят предварительный характер.</p>
+            
+            <button class="restart-btn">Давайте оценим другие риски?</button>
+        </div>
+    </div>
+
+    <script>
+        // Fine amounts for company and director
+        const fineAmountsCompany = {
+            creative: "от 100 тыс. до 500 тыс.",
+            medicine: "от 200 тыс. до 500 тыс.",
+            loans: "от 600 тыс. до 1,6 млн",
+            foreign: "от 500 тыс. до 3 млн",
+            identifier: "от 200 тыс. до 500 тыс.",
+            notification: "от 200 тыс. до 500 тыс."
+        };
+
+        const fineAmountsDirector = {
+            creative: "от 4 тыс. до 20 тыс.",
+            medicine: "от 10 тыс. до 20 тыс.",
+            loans: "от 40 тыс. до 100 тыс.",
+            foreign: "от 80 тыс. до 300 тыс.",
+            identifier: "от 100 тыс. до 200 тыс.",
+            notification: "от 30 тыс. до 100 тыс."
+        };
+
+        // Risk names
+        const riskNames = {
+            creative: "Штраф за нарушение требований к содержанию или форме креатива",
+            medicine: "Штраф за нарушение требований к рекламе лекарств, медизделий, медуслуг и БАД",
+            loans: "Штраф за нарушение требований к рекламе кредитов и займов",
+            foreign: "Штраф за размещение рекламы на ресурсе иноагента",
+            identifier: "Штраф за размещение рекламы без идентификатора",
+            notification: "Штраф за нарушение порядка и сроков уведомления о распространенной интернет-рекламе",
+            contract: "Риск привлечения к договорной ответственности со стороны рекламной площадки или рекламораспространителя",
+            lawsuit: "Риск судебного разбирательства с контрагентом или контролирующим органом"
+        };
+
+        // Probability descriptions
+        const probabilityDescriptions = {
+            "1": "1 - Исключительно (событие ранее не происходило)",
+            "2": "2 - Редко (событие происходило ранее, но не повторялось в течение 3-4 лет)",
+            "3": "3 - Периодически (событие может произойти раз в 1-2 года)",
+            "4": "4 - Часто (событие может происходить 1 раз в 6 месяцев)",
+            "5": "5 - Регулярно (событие может происходить 1 раз в месяц или чаще)"
+        };
+
+        // Severity descriptions
+        const severityDescriptions = {
+            "1": "1 - Несущественная (минимальное влияние на деятельность компании)",
+            "2": "2 - Незначительная (влияние на отдельное подразделение)",
+            "3": "3 - Умеренная (затормозит работу всей организации)",
+            "4": "4 - Серьезная (долгосрочные финансовые потери и репутационные издержки)",
+            "5": "5 - Критическая (значительные потери, возможное прекращение деятельности)"
+        };
+
+        // Risk level descriptions
+        const riskLevelDescriptions = {
+            "1-3": "Низкий уровень риска (1-3). Риск может быть принят, но требует мониторинга.",
+            "4-6": "Умеренный уровень риска (4-6). Рекомендуется рассмотреть меры по снижению риска.",
+            "8-12": "Высокий уровень риска (8-12). Требуются активные меры по управлению риском.",
+            "15-25": "Критический уровень риска (15-25). Необходимы немедленные действия по снижению риска."
+        };
+
+        // Variables to store answers
+        let answers = {
+            riskType: null,
+            fineType: null,
+            target: null,
+            impact: null,
+            frequency: null,
+            regulatorsAttention: null,
+            reputationImpact: null,
+            strategyChange: null
+        };
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set up event listeners
+            document.getElementById('start-btn').addEventListener('click', function() {
+                document.getElementById('intro').classList.add('hidden');
+                document.getElementById('q1').classList.remove('hidden');
+            });
+
+            document.querySelectorAll('.next-btn').forEach(btn => {
+                btn.addEventListener('click', nextQuestion);
+            });
+
+            document.getElementById('calculate-btn').addEventListener('click', calculateRisk);
+            document.querySelector('.restart-btn').addEventListener('click', restartAssessment);
+        });
+
+        // Show/hide questions
+        function showQuestion(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function hideQuestion(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Next question logic
+        function nextQuestion(e) {
+            const currentQuestion = e.target.closest('.question-container').id;
+            
+            // Save answers based on current question
+            switch(currentQuestion) {
+                case 'q1':
+                    answers.riskType = document.getElementById('risk-type').value;
+                    if (answers.riskType === 'fine') {
+                        hideQuestion(currentQuestion);
+                        showQuestion('q-fine-type');
+                    } else {
+                        hideQuestion(currentQuestion);
+                        showQuestion('q-impact');
+                    }
+                    break;
+                case 'q-fine-type':
+                    answers.fineType = document.getElementById('fine-type').value;
+                    hideQuestion(currentQuestion);
+                    showQuestion('q-target');
+                    break;
+                case 'q-target':
+                    answers.target = document.getElementById('target').value;
+                    hideQuestion(currentQuestion);
+                    if (answers.target === 'company') {
+                        document.getElementById('fine-amount-text').textContent = fineAmountsCompany[answers.fineType];
+                        showQuestion('q-fine-amount-company');
+                    } else {
+                        document.getElementById('fine-amount-text-director').textContent = fineAmountsDirector[answers.fineType];
+                        showQuestion('q-fine-amount-director');
+                    }
+                    break;
+                case 'q-fine-amount-company':
+                    answers.impact = document.getElementById('fine-impact-company').value;
+                    hideQuestion(currentQuestion);
+                    showQuestion('q-frequency');
+                    break;
+                case 'q-fine-amount-director':
+                    answers.impact = document.getElementById('fine-impact-director').value;
+                    hideQuestion(currentQuestion);
+                    showQuestion('q-frequency');
+                    break;
+                case 'q-impact':
+                    answers.impact = document.getElementById('risk-impact').value;
+                    hideQuestion(currentQuestion);
+                    showQuestion('q-frequency');
+                    break;
+                case 'q-frequency':
+                    answers.frequency = document.getElementById('event-frequency').value;
+                    hideQuestion(currentQuestion);
+                    showQuestion('q-regulators');
+                    break;
+                case 'q-regulators':
+                    answers.regulatorsAttention = document.getElementById('regulators-attention').value;
+                    hideQuestion(currentQuestion);
+                    showQuestion('q-reputation');
+                    break;
+                case 'q-reputation':
+                    answers.reputationImpact = document.getElementById('reputation-impact').value;
+                    hideQuestion(currentQuestion);
+                    showQuestion('q-strategy');
+                    break;
+            }
+        }
+
+        // Calculate risk
+        function calculateRisk() {
+            answers.strategyChange = document.getElementById('strategy-change').value;
+            
+            // Calculate risk level
+            const probability = parseInt(answers.frequency);
+            const severity = parseInt(answers.impact);
+            const riskLevel = probability * severity;
+            
+            // Display results
+            document.getElementById('probability-text').textContent = probabilityDescriptions[answers.frequency];
+            document.getElementById('severity-text').textContent = severityDescriptions[answers.impact];
+            document.getElementById('risk-level').textContent = riskLevel;
+            
+            // Set risk name
+            let riskName = "";
+            if (answers.riskType === 'fine') {
+                riskName = riskNames[answers.fineType];
+            } else {
+                riskName = riskNames[answers.riskType];
+            }
+            document.getElementById('risk-name').textContent = riskName;
+            
+            // Determine risk level description
+            let riskDescription = "";
+            if (riskLevel <= 3) {
+                riskDescription = riskLevelDescriptions["1-3"];
+            } else if (riskLevel <= 6) {
+                riskDescription = riskLevelDescriptions["4-6"];
+            } else if (riskLevel <= 12) {
+                riskDescription = riskLevelDescriptions["8-12"];
+            } else {
+                riskDescription = riskLevelDescriptions["15-25"];
+            }
+            
+            document.getElementById('risk-level-description').textContent = `Уровень риска: ${riskDescription}`;
+            
+            // Add additional notes if needed
+            let additionalNotes = "";
+            if (answers.regulatorsAttention === 'yes') {
+                additionalNotes += "Обратите внимание: реализация риска приведет к повышенному вниманию регуляторов. ";
+            }
+            if (answers.reputationImpact === 'yes') {
+                additionalNotes += "Реализация риска повлияет на имидж и деловую репутацию компании. ";
+            }
+            if (answers.strategyChange === 'yes') {
+                additionalNotes += "В случае реализации риска компании придется изменить бизнес-стратегию. ";
+            }
+            
+            if (additionalNotes) {
+                additionalNotes += "Учитывайте это при принятии решения о внедрении механизмов управления рисками.";
+                document.getElementById('additional-notes').textContent = additionalNotes;
+            }
+            
+            // Highlight the cell in the matrix that corresponds to the calculated risk
+            highlightRiskCell(probability, severity);
+            
+            // Show results
+            hideQuestion('q-strategy');
+            showQuestion('results');
+        }
+
+        // Function to highlight the risk cell in the matrix
+        function highlightRiskCell(probability, severity) {
+            // Reset all highlights first
+            const cells = document.querySelectorAll('.risk-matrix td');
+            cells.forEach(cell => {
+                cell.classList.remove('highlight');
+            });
+            
+            // Find and highlight the specific cell
+            const targetCell = document.querySelector(`.risk-matrix td[data-prob="${probability}"][data-sev="${severity}"]`);
+            if (targetCell) {
+                targetCell.classList.add('highlight');
+                // Scroll to the highlighted cell
+                targetCell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        // Restart assessment
+        function restartAssessment() {
+            // Reset answers
+            answers = {
+                riskType: null,
+                fineType: null,
+                target: null,
+                impact: null,
+                frequency: null,
+                regulatorsAttention: null,
+                reputationImpact: null,
+                strategyChange: null
+            };
+            
+            // Reset form elements
+            document.getElementById('risk-type').value = "";
+            document.getElementById('fine-type').value = "";
+            document.getElementById('target').value = "";
+            document.getElementById('fine-impact-company').value = "";
+            document.getElementById('fine-impact-director').value = "";
+            document.getElementById('risk-impact').value = "";
+            document.getElementById('event-frequency').value = "";
+            document.getElementById('regulators-attention').value = "";
+            document.getElementById('reputation-impact').value = "";
+            document.getElementById('strategy-change').value = "";
+            
+            // Hide results and show intro
+            hideQuestion('results');
+            showQuestion('intro');
+        }
+    </script>
+</body>
+</html>
